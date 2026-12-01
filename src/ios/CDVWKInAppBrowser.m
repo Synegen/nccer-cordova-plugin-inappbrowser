@@ -1106,7 +1106,8 @@ BOOL isExiting = FALSE;
     self.childWebView = nil;
 
     // Restore the parent web view.
-    if (self.webView.superview == nil) {
+    WKWebView *parentWebView = self.webView;
+    if (parentWebView.superview == nil) {
         [self.view addSubview:self.webView];
     }
 }
