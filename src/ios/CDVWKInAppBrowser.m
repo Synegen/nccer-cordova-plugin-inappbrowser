@@ -250,7 +250,22 @@ static CDVWKInAppBrowser* instance = nil;
                 if(initHidden && osVersion < 11){
                    frame.origin.x = -10000;
                 }
-                strongSelf->tmpWindow = [[UIWindow alloc] initWithFrame:frame];
+
+                // Prefer the scene that hosts the main Cordova/Capacitor web view
+                UIWindowScene *scene = strongSelf.viewController.view.window.windowScene;
+                if (!scene) {
+                    for (UIScene *s in UIApplication.sharedApplication.connectedScenes) {
+                        if ([s isKindOfClass:UIWindowScene.class] &&
+                            s.activationState == UISceneActivationStateForegroundActive) {
+                            scene = (UIWindowScene *)s;
+                            break;
+                        }
+                    }
+                }
+
+                strongSelf->tmpWindow = scene
+                    ? [[UIWindow alloc] initWithWindowScene:scene]
+                    : [[UIWindow alloc] initWithFrame:frame];
             }
             UIViewController *tmpController = [[UIViewController alloc] init];
             [strongSelf->tmpWindow setRootViewController:tmpController];
@@ -1110,7 +1125,20 @@ BOOL isExiting = FALSE;
 }
 
 - (float) getStatusBarOffset {
-    return (float) [[UIApplication sharedApplication] statusBarFrame].size.height;
+    UIWindowScene *scene = self.view.window.windowScene;
+    if (!scene) {
+        for (UIScene *s in UIApplication.sharedApplication.connectedScenes) {
+            if ([s isKindOfClass:UIWindowScene.class]) {
+                scene = (UIWindowScene *)s;
+                break;
+            }
+        }
+    }
+    CGFloat height = scene.statusBarManager.statusBarFrame.size.height;
+    if (height <= 0) {
+        height = self.view.safeAreaInsets.top;
+    }
+    return (float)height;
 }
 
 - (void) rePositionViews {
